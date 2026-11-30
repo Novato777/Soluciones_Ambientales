@@ -12,3 +12,4 @@ prisma/*.db-shm
 prisma/*.db-wal
 cloudflared.exe
 .respaldo-*
+Plantilla_20_Disenos_Velitas*.docx
