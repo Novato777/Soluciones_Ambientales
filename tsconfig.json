@@ -1,0 +1,127 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@frontend/*": [
+        "./src/frontend/*"
+      ],
+      "@backend/*": [
+        "./src/backend/*"
+      ],
+      "@shared/*": [
+        "./src/shared/*"
+      ],
+      "@/components/*": [
+        "./src/frontend/components/*"
+      ],
+      "@/lib/acciones/*": [
+        "./src/backend/acciones/*"
+      ],
+      "@/lib/servicios/*": [
+        "./src/backend/servicios/*"
+      ],
+      "@/lib/operaciones/*": [
+        "./src/backend/operaciones/*"
+      ],
+      "@/lib/demo/*": [
+        "./src/backend/demo/*"
+      ],
+      "@/lib/pdf/*": [
+        "./src/backend/pdf/*"
+      ],
+      "@/lib/certificados-datos": [
+        "./src/backend/certificados-datos"
+      ],
+      "@/lib/db": [
+        "./src/backend/db"
+      ],
+      "@/lib/consultas": [
+        "./src/backend/consultas"
+      ],
+      "@/lib/reportes": [
+        "./src/backend/reportes"
+      ],
+      "@/lib/historial": [
+        "./src/backend/historial"
+      ],
+      "@/lib/mensajeria": [
+        "./src/backend/mensajeria"
+      ],
+      "@/lib/sesion": [
+        "./src/backend/sesion"
+      ],
+      "@/lib/clave": [
+        "./src/backend/clave"
+      ],
+      "@/lib/permisos": [
+        "./src/backend/permisos"
+      ],
+      "@/lib/clima": [
+        "./src/shared/clima"
+      ],
+      "@/lib/color": [
+        "./src/shared/color"
+      ],
+      "@/lib/constantes": [
+        "./src/shared/constantes"
+      ],
+      "@/lib/datos": [
+        "./src/backend/datos"
+      ],
+      "@/lib/entidades": [
+        "./src/shared/entidades"
+      ],
+      "@/lib/fechas": [
+        "./src/shared/fechas"
+      ],
+      "@/lib/formato": [
+        "./src/shared/formato"
+      ],
+      "@/lib/opciones": [
+        "./src/backend/opciones"
+      ],
+      "@/lib/textos": [
+        "./src/shared/textos"
+      ],
+      "@/lib/navegacion": [
+        "./src/shared/navegacion"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".next-v2/types/**/*.ts",
+    ".next-v3/types/**/*.ts",
+    ".next/types/**/*.ts",
+    "next-env.d.ts",
+    ".next-build-v3/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

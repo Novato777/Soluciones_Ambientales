@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+prisma/*.db
+prisma/*.db-journal
+.env
+capturas
+.next-*
+prisma/*.db-shm
+prisma/*.db-wal
+cloudflared.exe
+.respaldo-*

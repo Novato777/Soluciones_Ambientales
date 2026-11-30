@@ -1,0 +1,552 @@
+// Esquema de la demo. Para pasar a PostgreSQL basta con cambiar "provider".
+// Los "enums" se guardan como texto (String) para que SQLite y PostgreSQL
+// funcionen igual; los valores permitidos están en src/lib/constantes.ts.
+// Dinero: enteros en pesos. Fechas de negocio: texto "AAAA-MM-DD" en hora de Colombia.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Empresa {
+  id                      Int     @id @default(1)
+  nombre                  String
+  logoUrl                 String?
+  colorPrimario           String  @default("#1B7A4B")
+  colorAcento             String  @default("#E8A317")
+  nit                     String
+  direccion               String  @default("")
+  ciudadBase              String
+  baseLat                 Float
+  baseLng                 Float
+  whatsapp                String
+  correo                  String  @default("")
+  representante           String  @default("")
+  inscripcionGestor       String  @default("")
+  firmaUrl                String?
+  responsableCertificados String  @default("")
+  cargoResponsable        String  @default("")
+  plantillaCertificado    String
+  piePaginaCertificado    String
+  consecutivoInicial      Int     @default(1)
+  precioGalon             Int     @default(16000)
+  factorCalle             Float   @default(1.3)
+  programaPuntos          String  @default("Puntos Verdes")
+  nivelesJson             String
+  bonoPrimera             Int     @default(10)
+  bonoPuntual             Int     @default(5)
+  vecesPuntual            Int     @default(3)
+  bonoReferido            Int     @default(15)
+  vencimientoPuntosMeses  Int     @default(0)
+  diasAvisoDefecto        Int     @default(1)
+  diasSinRecoleccion      String  @default("0")
+  usarFestivos            Boolean @default(true)
+  picoPlacaTexto          String  @default("")
+  fuentesPreciosTexto     String  @default("")
+  limiteSolicitudesDia    Int     @default(3)
+  codigoDemoPortal        String  @default("123456")
+  actualizadoEn           DateTime @updatedAt
+}
+
+model Usuario {
+  id         Int      @id @default(autoincrement())
+  nombre     String
+  cargo      String   @default("")
+  correo     String   @unique
+  clave      String
+  rol        String // ADMIN | OPERARIO | CONTADOR
+  whatsapp   String   @default("")
+  activo     Boolean  @default(true)
+  tourVisto  Boolean  @default(false)
+  creadoEn   DateTime @default(now())
+  // Última ubicación GPS reportada por el celular del conductor (navegación en vivo)
+  latActual       Float?
+  lngActual       Float?
+  rumboActual     Float?
+  velocidadActual Float? // km/h
+  precisionActual Float? // metros
+  ubicacionEn     DateTime?
+  recolecciones Recoleccion[]
+  viajes     Viaje[]
+}
+
+model TipoCliente {
+  id                       Int     @id @default(autoincrement())
+  nombre                   String
+  esNegocio                Boolean @default(false)
+  reconocimientoPorDefecto String  @default("PUNTOS") // DINERO | PUNTOS | NINGUNA
+  orden                    Int     @default(0)
+  activo                   Boolean @default(true)
+  clientes                 Cliente[]
+  frecuencias              FrecuenciaDefecto[]
+}
+
+model Material {
+  id               Int     @id @default(autoincrement())
+  clave            String  @unique
+  nombre           String
+  icono            String
+  color            String
+  unidad           String // litros | kg
+  factorKgPorLitro Float?
+  precioCompra     Int     @default(0)
+  puntosPorUnidad  Float   @default(0)
+  frecuenciaDias   Int     @default(15)
+  factorAgua       Float   @default(0)
+  factorCO2        Float   @default(0)
+  prensable        Boolean @default(false)
+  activo           Boolean @default(true)
+  proximamente     Boolean @default(false)
+  orden            Int     @default(0)
+  frecuencias      FrecuenciaDefecto[]
+}
+
+model FrecuenciaDefecto {
+  id            Int @id @default(autoincrement())
+  tipoClienteId Int
+  materialId    Int
+  dias          Int
+  tipoCliente   TipoCliente @relation(fields: [tipoClienteId], references: [id])
+  material      Material    @relation(fields: [materialId], references: [id])
+  @@unique([tipoClienteId, materialId])
+}
+
+model Cliente {
+  id                Int      @id @default(autoincrement())
+  nombre            String
+  tipoClienteId     Int
+  contacto          String   @default("")
+  whatsapp          String   @unique
+  documento         String   @default("")
+  correo            String   @default("")
+  direccion         String
+  barrio            String   @default("")
+  ciudad            String
+  lat               Float
+  lng               Float
+  referencias       String   @default("")
+  horario           String   @default("")
+  reconocimiento    String   @default("PUNTOS") // DINERO | PUNTOS | NINGUNA
+  aceptaDirectorio  Boolean  @default(false)
+  notas             String   @default("")
+  archivado         Boolean  @default(false)
+  referidoPorId     Int?
+  portalCodigo      String?
+  portalCodigoExpira DateTime?
+  creadoEn          DateTime @default(now())
+  tipoCliente       TipoCliente @relation(fields: [tipoClienteId], references: [id])
+  materiales        ClienteMaterial[]
+  recolecciones     Recoleccion[]
+  recordatorios     Recordatorio[]
+  movimientosPuntos MovimientoPuntos[]
+  certificados      Certificado[]
+  canjes            Canje[]
+}
+
+model ClienteMaterial {
+  id               Int     @id @default(autoincrement())
+  clienteId        Int
+  materialId       Int
+  cantidadHabitual Float   @default(0)
+  frecuenciaDias   Int?
+  cliente          Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  @@unique([clienteId, materialId])
+}
+
+model Recoleccion {
+  id                     Int      @id @default(autoincrement())
+  codigo                 String   @unique
+  clienteId              Int
+  origen                 String // ENLACE | MANUAL | RECORDATORIO
+  estado                 String // NUEVA | PROGRAMADA | EN_CAMINO | RECOLECTADA | NO_SE_PUDO | CANCELADA
+  fechaSolicitada        String?
+  franjaSolicitada       String?
+  fechaProgramada        String?
+  franja                 String? // MANANA | TARDE
+  operarioId             Int?
+  vehiculoId             Int?
+  rutaId                 Int?
+  ordenEnRuta            Int?
+  valorEstimado          Int      @default(0)
+  pagoClienteEstimado    Int      @default(0)
+  transporteEstimado     Int      @default(0)
+  valorReal              Int?
+  pagoClienteReal        Int?
+  estadoPago             String   @default("NO_APLICA") // NO_APLICA | PAGADO | PENDIENTE
+  medioPago              String?
+  cuentaPagoId           Int?
+  motivoNoSePudo         String?
+  materialListo          Boolean  @default(true)
+  fotoUrl                String?
+  fotoSolicitud          String?
+  comentarios            String   @default("")
+  entregadoPor           String   @default("")
+  recolectadaEn          DateTime?
+  motivoAnulacion        String?
+  creadoEn               DateTime @default(now())
+  cliente                Cliente  @relation(fields: [clienteId], references: [id])
+  operario               Usuario? @relation(fields: [operarioId], references: [id])
+  items                  RecoleccionItem[]
+}
+
+model RecoleccionItem {
+  id               Int     @id @default(autoincrement())
+  recoleccionId    Int
+  materialId       Int
+  cantidadEstimada Float   @default(0)
+  cantidadReal     Float?
+  estadoMaterial   String  @default("SUELTO") // SUELTO | PRENSADO
+  recoleccion      Recoleccion @relation(fields: [recoleccionId], references: [id], onDelete: Cascade)
+}
+
+model UbicacionInventario {
+  id          Int     @id @default(autoincrement())
+  nombre      String
+  capacidadKg Float?
+  activo      Boolean @default(true)
+}
+
+model MovimientoInventario {
+  id             Int      @id @default(autoincrement())
+  tipo           String // ENTRADA | SALIDA | TRASLADO | PRENSADO | AJUSTE | ANULACION
+  materialId     Int
+  estadoMaterial String   @default("SUELTO")
+  cantidad       Float // positivo suma, negativo resta
+  ubicacionId    Int
+  motivo         String   @default("")
+  recoleccionId  Int?
+  ventaId        Int?
+  usuarioId      Int?
+  grupo          String?
+  fecha          DateTime @default(now())
+}
+
+model Equipo {
+  id     Int    @id @default(autoincrement())
+  nombre String
+  estado String @default("FUNCIONANDO") // FUNCIONANDO | DANADO | EN_REPARACION
+  notas  String @default("")
+}
+
+model Comprador {
+  id             Int     @id @default(autoincrement())
+  nombre         String
+  tipo           String // PLANTA | DIRECTO | BODEGA | OTRO
+  ciudad         String
+  direccion      String  @default("")
+  lat            Float?
+  lng            Float?
+  contacto       String  @default("")
+  whatsapp       String  @default("")
+  nit            String  @default("")
+  quienPagaFlete String  @default("YO") // YO | COMPRADOR
+  formaPago      String  @default("CONTADO")
+  plazoDias      Int     @default(0)
+  cantidadMinima Float   @default(0)
+  calificacion   Int     @default(3)
+  notas          String  @default("")
+  archivado      Boolean @default(false)
+  precios        PrecioComprador[]
+  ventas         Venta[]
+}
+
+model PrecioComprador {
+  id             Int      @id @default(autoincrement())
+  compradorId    Int
+  materialId     Int
+  estadoMaterial String   @default("SUELTO")
+  unidad         String // litro | kg
+  precio         Int
+  vigenteDesde   DateTime @default(now())
+  comprador      Comprador @relation(fields: [compradorId], references: [id])
+}
+
+model Venta {
+  id              Int      @id @default(autoincrement())
+  codigo          String   @unique
+  compradorId     Int
+  modalidad       String // DIRECTA | PLANTA | LOCAL
+  fecha           String
+  flete           Int      @default(0)
+  otrosCostos     Int      @default(0)
+  total           Int
+  gananciaNeta    Int
+  formaPago       String   @default("CONTADO") // CONTADO | CREDITO
+  estadoPago      String   @default("PAGADA") // PAGADA | PENDIENTE
+  fechaLimitePago String?
+  pagadaEn        String?
+  cuentaId        Int?
+  soporteUrl      String?
+  notas           String   @default("")
+  anulada         Boolean  @default(false)
+  motivoAnulacion String?
+  viajeId         Int?
+  creadoEn        DateTime @default(now())
+  comprador       Comprador @relation(fields: [compradorId], references: [id])
+  items           VentaItem[]
+}
+
+model VentaItem {
+  id             Int    @id @default(autoincrement())
+  ventaId        Int
+  materialId     Int
+  estadoMaterial String @default("SUELTO")
+  cantidad       Float
+  precio         Int // por unidad del material (litros o kg)
+  venta          Venta  @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+}
+
+model Vehiculo {
+  id                Int     @id @default(autoincrement())
+  placa             String
+  tipo              String
+  capacidadKg       Float   @default(0)
+  capacidadLitros   Float   @default(0)
+  kmPorGalon        Float   @default(30)
+  combustible       String  @default("GASOLINA") // GASOLINA | ACPM
+  propio            Boolean @default(true)
+  conductorId       Int?
+  vencSoat          String?
+  vencTecnomecanica String?
+  activo            Boolean @default(true)
+}
+
+model TarifaFlete {
+  id            Int     @id @default(autoincrement())
+  destino       String
+  transportador String
+  telefono      String  @default("")
+  modo          String // VIAJE | KG | TON
+  valor         Int
+  activo        Boolean @default(true)
+}
+
+model Viaje {
+  id                  Int      @id @default(autoincrement())
+  tipo                String // RECOLECCION | ENTREGA
+  fecha               String
+  vehiculoId          Int?
+  operarioId          Int?
+  destino             String   @default("")
+  kmEstimados         Float    @default(0)
+  kmOrdenOriginal     Float    @default(0)
+  kmReales            Float?
+  minutosEstimados    Int      @default(0)
+  galonesEstimados    Float    @default(0)
+  combustibleEstimado Int      @default(0)
+  horaSalida          String   @default("07:30")
+  inicioLat           Float? // la ruta sale desde aquí (ubicación del conductor); si no, desde la base
+  inicioLng           Float?
+  terminaEnBase       Boolean  @default(true)
+  estado              String   @default("PLANEADA") // PLANEADA | EN_CURSO | TERMINADA
+  ventaId             Int?
+  creadoEn            DateTime @default(now())
+  operario            Usuario? @relation(fields: [operarioId], references: [id])
+  costos              CostoViaje[]
+}
+
+model CostoViaje {
+  id                 Int     @id @default(autoincrement())
+  viajeId            Int
+  tipo               String // COMBUSTIBLE | PEAJE | FLETE | VIATICOS | PARQUEADERO | ALIMENTACION | OTRO
+  valor              Int
+  soporteUrl         String?
+  movimientoDineroId Int?
+  viaje              Viaje   @relation(fields: [viajeId], references: [id], onDelete: Cascade)
+}
+
+model Cuenta {
+  id           Int     @id @default(autoincrement())
+  nombre       String
+  tipo         String // EFECTIVO | BILLETERA | BANCO
+  saldoInicial Int     @default(0)
+  activo       Boolean @default(true)
+}
+
+model CategoriaDinero {
+  id     Int     @id @default(autoincrement())
+  clave  String? @unique
+  nombre String
+  tipo   String // ENTRADA | SALIDA
+  grupo  String  @default("GASTO") // INGRESO | COSTO | GASTO
+  activo Boolean @default(true)
+}
+
+model MovimientoDinero {
+  id              Int      @id @default(autoincrement())
+  tipo            String // ENTRADA | SALIDA | TRASLADO
+  valor           Int
+  fecha           String
+  categoriaId     Int?
+  cuentaId        Int
+  cuentaDestinoId Int?
+  descripcion     String   @default("")
+  tercero         String   @default("")
+  nit             String   @default("")
+  soporteUrl      String?
+  ventaId         Int?
+  recoleccionId   Int?
+  viajeId         Int?
+  automatico      Boolean  @default(false)
+  anulado         Boolean  @default(false)
+  usuarioId       Int?
+  creadoEn        DateTime @default(now())
+}
+
+model CierreCaja {
+  id        Int      @id @default(autoincrement())
+  fecha     String
+  cuentaId  Int
+  esperado  Int
+  contado   Int
+  usuarioId Int?
+  creadoEn  DateTime @default(now())
+}
+
+model PrecioMercado {
+  id             Int     @id @default(autoincrement())
+  materialId     Int
+  estadoMaterial String  @default("SUELTO")
+  valor          Int
+  unidad         String
+  fuente         String
+  fecha          String
+  esEjemplo      Boolean @default(false)
+}
+
+model Certificado {
+  id                 Int       @id @default(autoincrement())
+  consecutivo        String?   @unique
+  codigoVerificacion String    @unique
+  clienteId          Int
+  estado             String // BORRADOR | EMITIDO | ANULADO
+  motivoAnulacion    String?
+  datosJson          String // datos del borrador o "foto" congelada al emitir
+  emitidoEn          DateTime?
+  creadoEn           DateTime  @default(now())
+  cliente            Cliente   @relation(fields: [clienteId], references: [id])
+  recolecciones      CertificadoRecoleccion[]
+}
+
+model CertificadoRecoleccion {
+  id            Int @id @default(autoincrement())
+  certificadoId Int
+  recoleccionId Int
+  certificado   Certificado @relation(fields: [certificadoId], references: [id], onDelete: Cascade)
+}
+
+model Recordatorio {
+  id           Int       @id @default(autoincrement())
+  clienteId    Int
+  materialId   Int
+  proximaFecha String
+  diasAviso    Int       @default(1)
+  estado       String    @default("PENDIENTE") // PENDIENTE | ENVIADO | HECHO
+  enviadoEn    DateTime?
+  cliente      Cliente   @relation(fields: [clienteId], references: [id])
+  @@unique([clienteId, materialId])
+}
+
+model PlantillaMensaje {
+  id     Int    @id @default(autoincrement())
+  clave  String @unique
+  nombre String
+  texto  String
+}
+
+model MensajeEnviado {
+  id        Int      @id @default(autoincrement())
+  clienteId Int?
+  telefono  String
+  plantilla String
+  texto     String
+  canal     String   @default("WHATSAPP_ENLACE")
+  usuarioId Int?
+  enviadoEn DateTime @default(now())
+}
+
+model MovimientoPuntos {
+  id            Int      @id @default(autoincrement())
+  clienteId     Int
+  tipo          String // GANADO | BONO | CANJEADO | DEVUELTO | VENCIDO | ANULACION
+  puntos        Int // positivo suma, negativo resta
+  detalle       String   @default("")
+  recoleccionId Int?
+  canjeId       Int?
+  fecha         DateTime @default(now())
+  cliente       Cliente  @relation(fields: [clienteId], references: [id])
+}
+
+model Aliado {
+  id          Int     @id @default(autoincrement())
+  nombre      String
+  logoUrl     String?
+  tipo        String
+  direccion   String  @default("")
+  lat         Float?
+  lng         Float?
+  redes       String  @default("")
+  descripcion String  @default("")
+  pin         String
+  destacado   Boolean @default(false)
+  activo      Boolean @default(true)
+  beneficios  Beneficio[]
+}
+
+model Beneficio {
+  id          Int     @id @default(autoincrement())
+  aliadoId    Int
+  nombre      String
+  fotoUrl     String?
+  descripcion String  @default("")
+  puntos      Int
+  disponibles Int     @default(0)
+  venceEn     String?
+  activo      Boolean @default(true)
+  aliado      Aliado  @relation(fields: [aliadoId], references: [id])
+  canjes      Canje[]
+}
+
+model Canje {
+  id          Int       @id @default(autoincrement())
+  codigoCupon String    @unique
+  clienteId   Int
+  beneficioId Int
+  puntos      Int
+  estado      String    @default("ACTIVO") // ACTIVO | USADO | ANULADO
+  fecha       DateTime  @default(now())
+  usadoEn     DateTime?
+  cliente     Cliente   @relation(fields: [clienteId], references: [id])
+  beneficio   Beneficio @relation(fields: [beneficioId], references: [id])
+}
+
+model Historial {
+  id        Int      @id @default(autoincrement())
+  usuarioId Int?
+  usuario   String   @default("")
+  accion    String
+  entidad   String
+  entidadId Int?
+  detalle   String   @default("")
+  fecha     DateTime @default(now())
+}
+
+// Celulares que aceptaron recibir notificaciones (Web Push)
+model SuscripcionPush {
+  id        Int      @id @default(autoincrement())
+  usuarioId Int
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  creadoEn  DateTime @default(now())
+}
+
+// Ajustes internos del sistema (por ejemplo, las llaves de las notificaciones)
+model AjusteSistema {
+  clave String @id
+  valor String
+}
